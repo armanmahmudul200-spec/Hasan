@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Pro - Ultimate Master Sync</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root { --bg: #0d1117; --card: #161b22; --primary: #8b5cf6; --accent: #22d3ee; --earn-color: #238636; --danger: #f85149; --text-p: #f0f6fc; --text-s: #8b949e; }
+        .light-mode { --bg: #f0f2f5; --card: #ffffff; --primary: #6366f1; --accent: #0ea5e9; --text-p: #1f2937; --text-s: #6b7280; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--bg); color: var(--text-p); margin: 0; padding: 0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; transition: 0.3s; }
+        .content-area { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 100px; }
+        .page { display: none; animation: fadeIn 0.3s; }
+        .active-page { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .glass-balance { background: linear-gradient(135deg, var(--primary) 0%, #4c1d95 100%); padding: 25px; border-radius: 24px; color: white; text-align: center; margin-bottom: 20px; box-shadow: 0 10px 20px rgba(0,0,0,0.2); }
+        .summary-pill { background: var(--card); padding: 15px; border-radius: 18px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border: 1px solid rgba(255, 255, 255, 0.05); box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .card-box { background: var(--card); padding: 20px; border-radius: 20px; border: 1px solid rgba(0,0,0,0.05); margin-bottom: 15px; }
+        input { width: 100%; padding: 12px; margin-bottom: 12px; background: var(--bg); border: 1px solid var(--text-s); border-radius: 12px; color: var(--text-p); box-sizing: border-box; outline: none; }
+        button { width: 100%; padding: 14px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .btn-main { background: var(--primary); color: white; }
+        .btn-danger { background: rgba(248, 81, 73, 0.1); color: var(--danger); border: 1px solid var(--danger); margin-top: 20px; }
+        .txn-card { background: var(--card); padding: 15px; border-radius: 18px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid var(--danger); }
+        .nav-bar { position: fixed; bottom: 0; width: 100%; background: var(--card); display: flex; justify-content: space-around; padding: 12px 0; border-top: 1px solid rgba(0,0,0,0.1); z-index: 1000; }
+        .nav-item { color: var(--text-s); font-size: 9px; text-align: center; cursor: pointer; flex: 1; }
+        .nav-item.active { color: var(--primary); }
+        .mode-toggle { position: absolute; top: 20px; right: 20px; background: var(--card); width: 35px; height: 35px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 1px solid var(--text-s); z-index: 10; }
+        #insufficient-alert { display: none; background: #f8d7da; color: #721c24; padding: 10px; border-radius: 10px; border: 1px solid #f5c6cb; text-align: center; font-weight: bold; font-size: 14px; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="content-area">
+    <div class="mode-toggle" onclick="toggleMode()">🌓</div>
+
+    <div id="home" class="page active-page">
+        <div style="display:flex; align-items:center; gap: 12px; margin-bottom:20px;">
+            <img id="hPic" src="" style="width:50px; height:50px; border-radius:50%; object-fit:cover; border:2px solid var(--primary);">
+            <div><span style="font-size:12px; color:var(--text-s);">Welcome,</span><h3 id="hName" style="margin:0;">User</h3></div>
+        </div>
+        <div id="insufficient-alert">⚠️ Warning: Budget Limit Exceeded!</div>
+        <div class="glass-balance">
+            <span style="font-size: 11px; opacity: 0.9;">MONTHLY BUDGET REMAINING</span>
+            <div id="budgetLeft" style="font-size:38px; font-weight:800; margin:10px 0;">0 TK</div>
+            <div style="background:rgba(255,255,255,0.1); border-radius:15px; padding:12px; margin-top:15px;">
+                <span style="font-size: 10px; opacity: 0.8;">TOTAL WALLET BALANCE</span>
+                <div id="walletTotal" style="font-size: 18px; font-weight: 700;">0 TK</div>
+            </div>
+        </div>
+        <div class="card-box">
+            <input type="text" id="exN" placeholder="Expense name">
+            <input type="number" id="exA" placeholder="Amount (TK)">
+            <button class="btn-main" onclick="addEx()">Add Expense</button>
+        </div>
+    </div>
+
+    <div id="earn" class="page">
+        <h2>Earnings</h2>
+        <div class="summary-pill" style="border-left: 5px solid var(--earn-color);">
+            <span style="font-size: 12px; color: var(--text-s);">TOTAL EARNED:</span>
+            <span id="totalEarnText" style="color:var(--earn-color); font-weight:800; font-size: 18px;">0 TK</span>
+        </div>
+        <div class="card-box">
+            <input type="text" id="eaN" placeholder="Income source">
+            <input type="number" id="eaA" placeholder="Amount (TK)">
+            <button style="background:var(--earn-color); color:white" onclick="addEa()">Add Income</button>
+        </div>
+        <div id="earnList"></div>
+    </div>
+
+    <div id="hist" class="page">
+        <h2>History</h2>
+        <div class="summary-pill" style="border-left: 5px solid var(--danger);">
+            <span style="font-size: 12px; color: var(--text-s);">TOTAL SPENT:</span>
+            <span id="totalSpentText" style="color:var(--danger); font-weight:800; font-size: 18px;">0 TK</span>
+        </div>
+        <div id="histList"></div>
+    </div>
+
+    <div id="repo" class="page">
+        <h2>Analysis</h2>
+        <div class="card-box">
+            <p style="font-size:13px; color:var(--text-s);">Budget Progress</p>
+            <div style="height:12px; background:#e5e7eb; border-radius:10px; margin:15px 0; overflow:hidden;"><div id="bar" style="height:100%; width:0%; transition:1s; background:var(--accent);"></div></div>
+            <button style="background:#334155; color:white; margin-top:15px;" onclick="exportPDF()">📥 Download PDF</button>
+        </div>
+    </div>
+
+    <div id="acc" class="page">
+        <h2 style="text-align:center;">Settings</h2>
+        <div style="text-align:center; margin-bottom:20px;">
+            <img id="accPic" src="" style="width:85px; height:85px; border-radius:50%; border:3px solid var(--primary); object-fit:cover;" onclick="document.getElementById('fIn').click()">
+            <input type="file" id="fIn" style="display:none" onchange="upPhoto(this)">
+            <h3 id="accName">User</h3>
+        </div>
+        <div class="card-box">
+            <p style="font-size:11px; color:var(--primary); font-weight:bold;">WALLET BALANCE</p>
+            <input type="number" id="mainBalIn" placeholder="Enter Amount">
+            <button onclick="setMainBal()" class="btn-main">Sync Balance</button>
+        </div>
+        <div class="card-box">
+            <p style="font-size:11px; color:var(--text-s);">MONTHLY BUDGET</p>
+            <input type="number" id="limitIn" placeholder="Enter Limit">
+            <button onclick="setLimit()" style="background:#334155; color:white">Sync Budget</button>
+        </div>
+        <div class="card-box">
+            <input type="text" id="nameIn" placeholder="Update Name">
+            <button class="btn-main" onclick="saveName()">Save Profile</button>
+        </div>
+        <button class="btn-danger" onclick="clearAllData()">🗑️ RESET ALL</button>
+    </div>
+</div>
+
+<div class="nav-bar">
+    <div class="nav-item active" onclick="nav('home', this)">🏠<br>Home</div>
+    <div class="nav-item" onclick="nav('earn', this)">💰<br>Earn</div>
+    <div class="nav-item" onclick="nav('hist', this)">📊<br>History</div>
+    <div class="nav-item" onclick="nav('repo', this)">📈<br>Report</div>
+    <div class="nav-item" onclick="nav('acc', this)">👤<br>Account</div>
+</div>
+
+<script>
+    const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbxGeNHcaLfyRQ60hh-jFpVzjgjPyKd6bF6VOFlBW6UbqnOT4v6w4cjC0RiTRbjQIRcp/exec";
+
+    let ex = JSON.parse(localStorage.getItem('F_EX')) || [];
+    let ea = JSON.parse(localStorage.getItem('F_EA')) || [];
+    let wallet = parseFloat(localStorage.getItem('F_WA')) || 0;
+    let limit = parseFloat(localStorage.getItem('F_LI')) || 0;
+    let budgetSetTime = parseInt(localStorage.getItem('F_B_TIME')) || 0;
+    let user = JSON.parse(localStorage.getItem('F_US')) || {name: "User", photo: ""};
+
+    function syncToSheet(type, name, amount, date) {
+        if(!GOOGLE_SHEET_URL) return;
+        fetch(GOOGLE_SHEET_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ type, name, amount, date }) });
+    }
+
+    function nav(p, el) {
+        document.querySelectorAll('.page').forEach(x => x.classList.remove('active-page'));
+        document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
+        document.getElementById(p).classList.add('active-page');
+        el.classList.add('active');
+        if(p==='hist') renderHist(); if(p==='earn') renderEarn(); if(p==='repo') renderRepo();
+    }
+
+    function addEx() {
+        let n = document.getElementById('exN').value, a = parseFloat(document.getElementById('exA').value);
+        if(!n || isNaN(a)) return;
+        let d = new Date().toLocaleString();
+        ex.push({id:Date.now(), n, a, date: d, time: Date.now()});
+        localStorage.setItem('F_EX', JSON.stringify(ex));
+        syncToSheet("Expense", n, a, d);
+        document.getElementById('exN').value=''; document.getElementById('exA').value='';
+        updateUI();
+    }
+
+    function addEa() {
+        let n = document.getElementById('eaN').value, a = parseFloat(document.getElementById('eaA').value);
+        if(!n || isNaN(a)) return;
+        let d = new Date().toLocaleString();
+        ea.push({id:Date.now(), n, a, date: d});
+        localStorage.setItem('F_EA', JSON.stringify(ea));
+        syncToSheet("Income", n, a, d);
+        document.getElementById('eaN').value=''; document.getElementById('eaA').value='';
+        renderEarn(); updateUI();
+    }
+
+    function setMainBal() { 
+        wallet = parseFloat(document.getElementById('mainBalIn').value)||0; 
+        localStorage.setItem('F_WA', wallet); 
+        syncToSheet("SET_WALLET", "Wallet Sync", wallet, new Date().toLocaleString());
+        updateUI(); alert("Wallet Balance Synced!"); 
+    }
+
+    function setLimit() { 
+        limit = parseFloat(document.getElementById('limitIn').value)||0; 
+        budgetSetTime = Date.now();
+        localStorage.setItem('F_LI', limit); 
+        localStorage.setItem('F_B_TIME', budgetSetTime);
+        syncToSheet("SET_BUDGET", "Budget Sync", limit, new Date().toLocaleString());
+        updateUI(); alert("New Budget Set! Fresh calculation starts now."); 
+    }
+
+    function updateUI() {
+        let ts = ex.reduce((s,i)=>s+i.a, 0);
+        let te = ea.reduce((s,i)=>s+i.a, 0);
+        
+        let spentAfterBudget = ex.filter(i => i.time >= budgetSetTime).reduce((s,i)=>s+i.a, 0);
+        let remBudget = limit - spentAfterBudget;
+
+        document.getElementById('walletTotal').innerText = (wallet + te - ts).toLocaleString() + " TK";
+        document.getElementById('budgetLeft').innerText = (limit > 0 ? remBudget.toLocaleString() : "0") + " TK";
+        document.getElementById('totalEarnText').innerText = te.toLocaleString() + " TK";
+        document.getElementById('totalSpentText').innerText = ts.toLocaleString() + " TK";
+        
+        if(limit > 0 && remBudget < 0) {
+            document.getElementById('insufficient-alert').style.display = 'block';
+            document.getElementById('budgetLeft').style.color = 'var(--danger)';
+        } else {
+            document.getElementById('insufficient-alert').style.display = 'none';
+            document.getElementById('budgetLeft').style.color = 'white';
+        }
+
+        document.getElementById('hName').innerText = user.name;
+        document.getElementById('accName').innerText = user.name;
+        document.getElementById('hPic').src = user.photo || 'https://via.placeholder.com/50';
+        document.getElementById('accPic').src = user.photo || 'https://via.placeholder.com/100';
+    }
+
+    function renderHist() { document.getElementById('histList').innerHTML = ex.slice().reverse().map(i => `<div class="txn-card"><div><b>${i.n}</b><br><small>${i.date}</small></div><div style="text-align:right"><b>-${i.a} TK</b><br><button class="del-btn" onclick="del('ex',${i.id})">Delete</button></div></div>`).join(''); }
+    function renderEarn() { document.getElementById('earnList').innerHTML = ea.slice().reverse().map(i => `<div class="txn-card" style="border-left:4px solid var(--earn-color)"><div><b>${i.n}</b><br><small>${i.date}</small></div><div style="text-align:right"><b>+${i.a} TK</b><br><button class="del-btn" onclick="del('ea',${i.id})">Delete</button></div></div>`).join(''); }
+    function renderRepo() {
+        let spentAfterBudget = ex.filter(i => i.time >= budgetSetTime).reduce((s,i)=>s+i.a, 0);
+        let p = limit > 0 ? (spentAfterBudget/limit)*100 : 0;
+        document.getElementById('bar').style.width = Math.min(p, 100) + "%";
+        document.getElementById('bar').style.background = p > 100 ? 'var(--danger)' : 'var(--accent)';
+    }
+
+    function del(type, id) {
+        if(!confirm("Delete?")) return;
+        if(type==='ex') ex = ex.filter(x=>x.id!==id); else ea = ea.filter(x=>x.id!==id);
+        localStorage.setItem(type==='ex'?'F_EX':'F_EA', JSON.stringify(type==='ex'?ex:ea));
+        updateUI(); type==='ex'?renderHist():renderEarn();
+    }
+
+    function saveName() { user.name = document.getElementById('nameIn').value || user.name; localStorage.setItem('F_US', JSON.stringify(user)); updateUI(); }
+    function upPhoto(input) { if(input.files && input.files[0]) { let r = new FileReader(); r.onload=e=>{user.photo=e.target.result; saveName();}; r.readAsDataURL(input.files[0]); } }
+    function clearAllData() { if(confirm("Clear Everything?")) { localStorage.clear(); location.reload(); } }
+    function toggleMode() { document.body.classList.toggle('light-mode'); }
+    function exportPDF() {
+        const { jsPDF } = window.jspdf; const doc = new jsPDF();
+        doc.text("Expense Report", 20, 20);
+        let y = 40; ex.forEach(i => { doc.text(`${i.date}: ${i.n} - ${i.a} TK`, 20, y); y += 10; });
+        doc.save("Report.pdf");
+    }
+    updateUI();
+</script>
+</body>
+</html>
